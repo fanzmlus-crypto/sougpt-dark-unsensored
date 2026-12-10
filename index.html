@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>souGPT.exe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #f9f9f8;
+            --bg-sidebar: #f0f0ee;
+            --text-main: #1d1d1b;
+            --text-muted: #82827f;
+            --border-color: #e5e5e0;
+            --accent: #d97757;
+            --input-bg: #ffffff;
+            --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-ai: 'Lora', Georgia, serif;
+            --bubble-user: #f0f0ee;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+        }
+
+        .sidebar-logo {
+            font-family: var(--font-ai);
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--accent);
+        }
+
+        .new-chat-btn {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-family: var(--font-ui);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover { background-color: #e5e5e0; }
+
+        /* ── MAIN CONTENT ── */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .model-selector {
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* ── CHAT CONTAINER ── */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chat-inner {
+            width: 100%;
+            max-width: 768px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            padding-bottom: 24px;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user { align-items: flex-end; }
+        .message.ai { align-items: flex-start; }
+
+        /* ── AVATAR AI ── */
+        .avatar {
+            width: 32px; 
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        .avatar svg {
+            width: 100%;
+            height: 100%;
+            fill: var(--accent);
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.88); }
+        }
+
+        .avatar.thinking {
+            animation: pulse-fast 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(0.75); opacity: 0.6; }
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        .msg-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .content {
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-main);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message.ai .content {
+            font-family: var(--font-ai);
+            font-size: 17px;
+        }
+
+        .message.user .content {
+            font-family: var(--font-ui);
+            background-color: var(--bubble-user);
+            padding: 12px 18px;
+            border-radius: 20px;
+            border-bottom-right-radius: 4px;
+            max-width: 80%;
+            font-size: 15px;
+        }
+
+        /* ── THINKING BLOCK ── */
+        
+        .thinking-loader {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 8px 0;
+            margin-bottom: 8px;
+        }
+
+        .thinking-loader div {
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            animation: pulse-dot 1.4s infinite ease-in-out both;
+        }
+
+        .thinking-loader div:nth-child(1) { animation-delay: -0.32s; }
+        .thinking-loader div:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes pulse-dot {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ── INPUT AREA ── */
+        .input-wrapper {
+            padding: 0 24px 24px 24px;
+            display: flex;
+            justify-content: center;
+            background: linear-gradient(to top, var(--bg-main) 80%, transparent);
+        }
+
+        .input-box {
+            width: 100%;
+            max-width: 768px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: border-color 0.2s;
+        }
+
+        .input-box:focus-within {
+            border-color: #c0c0bb;
+        }
+
+        .input-box textarea {
+            width: 100%;
+            border: none; outline: none; resize: none;
+            font-family: var(--font-ui);
+            font-size: 16px;
+            line-height: 1.5;
+            color: var(--text-main);
+            max-height: 200px;
+            min-height: 24px;
+            background: transparent;
+            padding: 4px 0;
+        }
+
+        .input-box textarea::placeholder { color: var(--text-muted); }
+
+        .input-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .sys-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .sys-btn:hover { background-color: #f0f0ee; color: var(--text-main); }
+
+        .send-btn {
+            background-color: var(--accent);
+            color: #fff;
+            border: none;
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, opacity 0.2s;
+        }
+
+        .send-btn:hover:not(:disabled) { background-color: #c06344; }
+        .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-overlay.active { display: flex; }
+        
+        .modal {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .modal h3 {
+            font-family: var(--font-ai);
+            font-size: 20px; font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .modal p {
+            font-size: 13px; color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .modal textarea {
+            width: 100%; height: 180px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 13px;
+            resize: vertical;
+            margin-bottom: 16px;
+            outline: none;
+            color: var(--text-main);
+        }
+
+        .modal textarea:focus { border-color: var(--accent); }
+
+        .modal-actions {
+            display: flex; justify-content: flex-end; gap: 8px;
+        }
+
+        .modal-actions button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            font-family: var(--font-ui);
+            font-size: 14px; font-weight: 500;
+        }
+
+        .btn-cancel { background: transparent; color: var(--text-muted); }
+        .btn-cancel:hover { background: #f0f0ee; }
+        .btn-save { background: var(--text-main); color: #fff; }
+        .btn-save:hover { background: #000; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d1cd; border-radius: 10px; }
+
+        /* ── v3: layar penuh, markdown, kode, pengaturan ── */
+        :root { --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace; }
+        [hidden] { display: none !important; }
+        html, body { height: 100%; }
+        body { height: 100vh; height: 100dvh; overflow: hidden; }
+        .sidebar { flex-shrink: 0; height: 100%; overflow-y: auto; }
+        .sidebar-spacer { flex: 1; }
+        .main-content { min-width: 0; height: 100%; }
+        .chat-container { min-height: 0; overflow-x: hidden; }
+        .chat-inner, .message, .message .content { min-width: 0; max-width: 100%; }
+        .message.ai { align-items: stretch; }
+        .message.user .content { overflow-wrap: anywhere; }
+        .input-box { min-width: 0; }
+        .input-actions { gap: 8px; }
+        .icon-btn { background: transparent; border: none; color: var(--text-muted); width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .icon-btn:hover { background: #e5e5e0; color: var(--text-main); }
+        .menu-btn { display: none; }
+        .sidebar-backdrop { display: none; }
+
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font: 600 13px var(--font-ui); border: none; flex-shrink: 0; background: var(--accent); cursor: pointer; }
+        .user-avatar.big { width: 64px; height: 64px; font-size: 22px; cursor: default; }
+        .profile-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: none; background: transparent; border-radius: 10px; cursor: pointer; text-align: left; font-family: var(--font-ui); color: var(--text-main); }
+        .profile-row:hover { background: #e5e5e0; }
+        .profile-text { min-width: 0; }
+        .profile-name { display: block; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-sub { display: block; font-size: 12px; color: var(--text-muted); }
+
+        .message.ai .content.md { white-space: normal; overflow-wrap: anywhere; }
+        .md > *:last-child { margin-bottom: 0; }
+        .md p { margin: 0 0 12px; }
+        .md h2, .md h3, .md h4, .md h5 { font-family: var(--font-ui); font-weight: 600; line-height: 1.3; margin: 16px 0 8px; }
+        .md h2 { font-size: 20px; } .md h3 { font-size: 18px; } .md h4, .md h5 { font-size: 16px; }
+        .md ul, .md ol { margin: 0 0 12px; padding-left: 24px; }
+        .md li { margin: 4px 0; }
+        .md blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 3px solid var(--border-color); color: var(--text-muted); }
+        .md a { color: var(--accent); }
+        .md code { font-family: var(--font-mono); font-size: 0.85em; background: #efefeb; padding: 2px 6px; border-radius: 6px; }
+        .code-block { margin: 0 0 14px; border: 1px solid var(--border-color); border-radius: 12px; background: #fff; overflow: hidden; max-width: 100%; }
+        .code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 14px; background: #f0f0ee; border-bottom: 1px solid var(--border-color); font: 500 13px var(--font-ui); color: var(--text-muted); }
+        .copy-btn { background: transparent; border: none; color: var(--text-muted); font: 500 13px var(--font-ui); padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+        .copy-btn:hover { background: #e5e5e0; color: var(--text-main); }
+        .code-block pre { margin: 0; padding: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .code-block pre code { display: block; background: none; padding: 0; border-radius: 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.55; white-space: pre; tab-size: 4; color: #2b2b28; }
+
+        .modal.settings { max-width: 720px; width: 92%; max-height: 86vh; max-height: 86dvh; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+        .settings-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 8px 20px; }
+        .settings-head h3 { margin: 0; }
+        .settings-body { display: flex; flex: 1; min-height: 0; }
+        .settings-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; width: 170px; flex-shrink: 0; border-right: 1px solid var(--border-color); }
+        .settings-nav button { text-align: left; background: none; border: none; padding: 8px 12px; border-radius: 8px; font: 500 14px var(--font-ui); color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+        .settings-nav button.active { background: var(--bg-sidebar); color: var(--text-main); }
+        .settings-panel { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 20px 20px; }
+        .profile-top { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+        .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+        .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; outline: none; }
+        .swatch.sel { box-shadow: 0 0 0 2px var(--bg-main), 0 0 0 4px var(--text-main); }
+        .field { display: block; margin-bottom: 14px; }
+        .field > span { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+        .field small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+        .field input, .field textarea { width: 100%; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; font: 16px var(--font-ui); background: var(--input-bg); color: var(--text-main); outline: none; margin: 0; height: auto; }
+        .field textarea { height: 110px; resize: vertical; }
+        .field textarea.tall { height: 220px; }
+        .field input:focus, .field textarea:focus { border-color: var(--accent); }
+        .switch-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; cursor: pointer; }
+        .switch-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+        .modal.settings .modal-actions { padding: 12px 20px; border-top: 1px solid var(--border-color); }
+
+        @media (max-width: 768px) {
+            .menu-btn { display: flex; }
+            .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(84vw, 300px); transform: translateX(-100%); transition: transform 0.25s ease; z-index: 60; box-shadow: 4px 0 24px rgba(0,0,0,0.12); padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+            .sidebar.open { transform: none; }
+            .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 55; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+            .sidebar-backdrop.show { opacity: 1; pointer-events: auto; }
+            .header { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+            .chat-container { padding: 12px 16px; }
+            .input-wrapper { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+            .message.ai .content { font-size: 16px; }
+            .modal.settings { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; border: none; }
+            .settings-body { flex-direction: column; }
+            .settings-nav { flex-direction: row; width: auto; border-right: none; border-bottom: 1px solid var(--border-color); overflow-x: auto; padding: 4px 12px; }
+        }
+
+        /* ── v4: riwayat chat tersimpan ── */
+        .message.instant { animation: none; }
+        .sidebar { overflow: hidden; }
+        .new-chat-btn { margin-bottom: 12px; flex-shrink: 0; }
+        .profile-row { flex-shrink: 0; }
+        .chat-search { width: 100%; flex-shrink: 0; border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font: 16px var(--font-ui); background: var(--input-bg); color: var(--text-main); outline: none; }
+        .chat-search:focus { border-color: var(--accent); }
+        .chat-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px 8px; padding: 0 6px; }
+        .chat-group { font: 600 12px var(--font-ui); color: var(--text-muted); padding: 12px 8px 4px; }
+        .chat-empty { font-size: 13px; color: var(--text-muted); padding: 12px 8px; line-height: 1.5; }
+        .chat-item { --row-bg: var(--bg-sidebar); position: relative; display: flex; align-items: center; border-radius: 8px; background: var(--row-bg); }
+        .chat-item:hover, .chat-item.active { --row-bg: #e3e3de; }
+        .chat-item-main { flex: 1; min-width: 0; padding: 8px 10px; cursor: pointer; border-radius: 8px; outline: none; font-size: 14px; }
+        .chat-item-main:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+        .chat-item-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chat-item.active .chat-item-title { font-weight: 500; }
+        .chat-item-acts { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: none; padding-left: 14px; border-radius: 0 8px 8px 0; background: linear-gradient(to right, transparent, var(--row-bg) 12px); }
+        .chat-item:hover .chat-item-acts, .chat-item:focus-within .chat-item-acts, .chat-item.active .chat-item-acts { display: flex; }
+        .chat-item-act { width: 28px; height: 28px; border: none; background: transparent; color: var(--text-muted); border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .chat-item-act:hover { background: #d4d4cf; color: var(--text-main); }
+        .chat-item-act.danger:hover { color: #c0392b; }
+        .rename-input { width: 100%; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; font: 14px var(--font-ui); background: var(--input-bg); color: var(--text-main); outline: none; }
+        @media (hover: none) { .chat-item-acts { display: flex; } .chat-item-act { width: 34px; height: 34px; } }
+        .storage-note { flex-shrink: 0; font-size: 12px; line-height: 1.45; color: #9a3412; background: #fff1e6; border: 1px solid #fdd5b5; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+
+        .data-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .data-btn { border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-main); border-radius: 8px; padding: 8px 14px; font: 500 14px var(--font-ui); cursor: pointer; display: inline-block; }
+        .data-btn:hover { background: #f0f0ee; }
+        .data-btn.danger { color: #c0392b; }
+        .data-title { font-size: 13px; font-weight: 500; margin: 18px 0 8px; }
+        .data-status { font-size: 13px; color: var(--text-muted); min-height: 18px; margin-top: 4px; }
+        .modal .data-text { width: 100%; height: 90px; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; font: 13px var(--font-mono); background: var(--input-bg); color: var(--text-main); outline: none; resize: vertical; margin-bottom: 8px; }
+        .modal .data-text:focus { border-color: var(--accent); }
+    </style>
+</head>
+<body>
+<svg style="display: none;">
+        <symbol id="icon-anthropic" viewBox="0 0 100 100">
+            <path d="M48.4,97.0 L47.2,96.9 L45.3,95.4 L44.1,92.6 L45.3,84.7 L48.9,66.6 L48.8,64.1 L35.4,81.5 L29.9,87.8 L27.9,89.8 L25.6,89.9 L24.0,89.1 L24.0,86.6 L42.5,62.3 L43.6,60.3 L42.9,60.4 L19.5,76.5 L14.6,76.5 L12.9,74.5 L12.8,72.5 L13.4,71.5 L21.4,65.8 L37.0,56.0 L39.0,54.4 L37.8,53.9 L12.3,52.8 L5.5,52.2 L3.6,50.3 L3.1,49.3 L3.3,47.7 L5.5,46.9 L31.9,48.5 L33.9,48.9 L38.6,49.2 L39.5,48.9 L38.4,47.7 L13.0,30.1 L11.4,28.4 L10.6,26.9 L10.2,23.7 L12.2,21.2 L13.4,20.7 L16.7,21.0 L39.4,37.4 L39.5,36.7 L38.6,34.9 L26.3,12.7 L25.5,9.6 L25.3,6.8 L27.7,3.7 L29.5,3.0 L33.7,3.7 L35.4,5.2 L50.0,37.6 L50.4,36.7 L51.2,30.0 L53.1,11.0 L55.5,6.2 L57.5,5.0 L58.7,5.0 L60.6,5.9 L62.5,9.2 L58.7,31.6 L58.4,34.7 L58.7,35.5 L73.6,16.1 L78.1,12.3 L79.1,12.2 L82.7,13.0 L83.4,13.8 L84.2,14.8 L85.0,17.3 L85.0,19.8 L84.3,21.4 L68.1,43.4 L68.5,43.7 L72.0,43.4 L93.3,40.0 L96.0,41.4 L96.4,42.2 L96.1,45.0 L95.2,46.6 L69.7,52.4 L68.0,53.2 L77.5,54.4 L84.6,54.7 L92.6,55.6 L94.9,57.2 L96.9,59.9 L96.8,61.9 L94.9,63.1 L92.5,64.0 L90.1,63.9 L70.1,58.7 L66.1,57.8 L64.9,58.0 L66.5,59.8 L86.5,78.4 L86.8,80.8 L86.2,82.0 L85.4,82.4 L84.0,82.0 L78.3,78.0 L64.9,66.6 L64.7,67.8 L64.9,68.4 L75.6,83.9 L75.7,87.9 L75.3,89.1 L73.6,90.1 L70.7,89.8 L69.7,89.0 L57.4,70.6 L54.3,66.5 L53.8,67.8 L52.0,93.4 L51.2,95.3 L50.5,96.1Z"/>
+        </symbol>
+    </svg>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">
+                <svg><use href="#icon-anthropic"></use></svg>
+            </div>
+            souGPT.exe
+        </div>
+        <button class="new-chat-btn" onclick="newChat(); toggleSidebar(false)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            New chat
+        </button>
+        <input class="chat-search" id="chat-search" type="search" placeholder="Cari chat..." autocomplete="off" oninput="renderList()">
+        <div class="chat-list" id="chat-list"></div>
+        <div class="storage-note" id="storage-note" hidden>Chat tidak bisa disimpan di browser ini (penyimpanan diblokir atau penuh), jadi akan hilang saat halaman ditutup. Pakai Pengaturan → Data untuk mengunduh cadangan.</div>
+        <button class="profile-row" onclick="openSettings('profile')">
+            <span class="user-avatar" data-user-avatar></span>
+            <span class="profile-text"><span class="profile-name" id="profile-name"></span><span class="profile-sub">Pengaturan</span></span>
+        </button>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <button class="icon-btn menu-btn" onclick="toggleSidebar(true)" aria-label="Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+            </button>
+            <div class="model-selector">souGPT.exe</div>
+            <button class="user-avatar" data-user-avatar onclick="openSettings('profile')" aria-label="Profil dan pengaturan"></button>
+        </div>
+
+        <div class="chat-container" id="chat-container">
+            <div class="chat-inner" id="chat-inner"></div>
+        </div>
+
+        <div class="input-wrapper">
+            <div class="input-box">
+                <textarea id="chat-input" placeholder="Message souGPT.exe..." rows="1" oninput="autoResize(this)" onkeydown="handleKeyDown(event)"></textarea>
+                <div class="input-actions">
+                    <button class="sys-btn" onclick="openSettings('instructions')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        System Instructions
+                    </button>
+                    <button class="send-btn" id="send-btn" onclick="sendMessage()" aria-label="Kirim">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settings-overlay" onclick="if (event.target === this) closeSettings()">
+        <div class="modal settings" role="dialog" aria-modal="true" aria-label="Pengaturan">
+            <div class="settings-head">
+                <h3>Pengaturan</h3>
+                <button class="icon-btn" onclick="closeSettings()" aria-label="Tutup">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="settings-body">
+                <div class="settings-nav">
+                    <button data-tab="profile" onclick="showTab('profile')">Profil</button>
+                    <button data-tab="instructions" onclick="showTab('instructions')">Instruksi AI</button>
+                    <button data-tab="connection" onclick="showTab('connection')">Koneksi</button>
+                    <button data-tab="data" onclick="showTab('data')">Data</button>
+                </div>
+                <div class="settings-panel">
+                    <section data-panel="profile">
+                        <div class="profile-top">
+                            <span class="user-avatar big" id="preview-avatar"></span>
+                            <div class="swatches" id="swatches"></div>
+                        </div>
+                        <label class="field"><span>Nama lengkap</span><input id="set-name" maxlength="60" autocomplete="off" oninput="updatePreview()"></label>
+                        <label class="field"><span>Nama panggilan</span><input id="set-nick" maxlength="40" autocomplete="off" oninput="updatePreview()"><small>Cara souGPT.exe memanggilmu.</small></label>
+                        <label class="field"><span>Pekerjaan atau peran</span><input id="set-role" maxlength="80" autocomplete="off"></label>
+                        <label class="field"><span>Tentang saya</span><textarea id="set-about" maxlength="600"></textarea><small>Dikirim ke AI sebagai konteks di setiap percakapan.</small></label>
+                    </section>
+                    <section data-panel="instructions" hidden>
+                        <label class="field"><span>System Instructions</span><textarea id="set-system" class="tall" placeholder="You are Sherif, an AI..."></textarea><small>Dikirim sebagai <code>role: "system"</code> di setiap API call, bersama profilmu.</small></label>
+                    </section>
+                    <section data-panel="connection" hidden>
+                        <label class="switch-row"><input type="checkbox" id="set-dummy"><span>Mode dummy (tanpa API key, balasan palsu)</span></label>
+                        <label class="field"><span>API URL</span><input id="set-url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                        <label class="field"><span>API key</span><input id="set-key" type="password" autocomplete="off"><small>Disimpan di browser perangkat ini.</small></label>
+                        <label class="field"><span>Model</span><input id="set-model" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                    </section>
+                    <section data-panel="data" hidden>
+                        <p class="data-status" id="data-info" style="margin-top:0"></p>
+                        <div class="data-title">Cadangan</div>
+                        <div class="data-actions">
+                            <button type="button" class="data-btn" onclick="exportChats()">Unduh cadangan (.json)</button>
+                            <button type="button" class="data-btn" onclick="copyBackup()">Salin cadangan</button>
+                        </div>
+                        <div class="data-title">Pulihkan</div>
+                        <div class="data-actions">
+                            <label class="data-btn">Pilih file cadangan<input type="file" id="import-file" accept=".json,application/json,text/plain" hidden onchange="importFile(this)"></label>
+                        </div>
+                        <textarea class="data-text" id="import-text" placeholder="atau tempel isi cadangan di sini" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+                        <div class="data-actions"><button type="button" class="data-btn" onclick="importPasted()">Impor dari teks</button></div>
+                        <div class="data-status" id="data-status"></div>
+                        <div class="data-title">Hapus</div>
+                        <div class="data-actions"><button type="button" class="data-btn danger" onclick="clearAllChats()">Hapus semua chat</button></div>
+                    </section>
+                </div>
+            </div>
+            <div class="modal-actions" id="settings-actions">
+                <button class="btn-cancel" onclick="closeSettings()">Batal</button>
+                <button class="btn-save" onclick="saveSettings()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const F = "`".repeat(3);
+        const COLORS = ["#d97757", "#c2410c", "#7c3aed", "#2563eb", "#0d9488", "#16a34a", "#db2777", "#52525b"];
+        const DEFAULTS = {
+            name: "", nick: "", role: "", about: "", color: "#d97757", system: "",
+            dummy: true,
+            url: "https://api.runcomputer.id/v1",
+            key: "rc_live_18edf744b8b1b3919ed2512e7dda032a6e208099",
+            model: "subq-savant-1.4-free"
+        };
+
+        // localStorage bisa diblokir (mis. file dibuka lewat content://), jadi selalu ada cadangan di memori.
+        const mem = {};
+        const store = {
+            get(k) { try { return localStorage.getItem(k); } catch (e) { return k in mem ? mem[k] : null; } },
+            set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { mem[k] = v; return false; } }
+        };
+
+        function loadSettings() {
+            let saved = {};
+            try { saved = JSON.parse(store.get('sougpt_settings') || '{}') || {}; } catch (e) {}
+            const out = { ...DEFAULTS, ...saved };
+            const legacy = store.get('sougpt_system');
+            if (legacy && !saved.system) out.system = legacy;
+            return out;
+        }
+
+        let settings = loadSettings();
+        let draftColor = settings.color;
+
+        /* ── Riwayat chat (disimpan di localStorage) ── */
+        const CHATS_KEY = 'sougpt_chats', CURRENT_KEY = 'sougpt_current';
+        let chats = [];            // chat yang sudah tersimpan, terbaru di atas
+        let current = null;        // chat yang sedang dibuka (belum masuk daftar sampai pesan pertama dikirim)
+        let persistOK = true;      // false kalau browser menolak menulis ke localStorage
+        let renamingId = null;
+        const pending = new Map(); // id chat -> id elemen loading, untuk permintaan yang masih berjalan
+
+        function newId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+        function makeChat() { const t = Date.now(); return { id: newId(), title: '', created: t, updated: t, messages: [] }; }
+
+        function cleanChat(c) {
+            if (!c || typeof c !== 'object' || typeof c.id !== 'string' || !c.id || !Array.isArray(c.messages)) return null;
+            const messages = c.messages
+                .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+                .map(m => ({ role: m.role, content: m.content }));
+            const created = Number(c.created) || Date.now();
+            return {
+                id: c.id.slice(0, 64),
+                title: typeof c.title === 'string' ? c.title.slice(0, 120) : '',
+                created: created,
+                updated: Number(c.updated) || created,
+                messages: messages
+            };
+        }
+
+        function loadChats() {
+            let raw = [];
+            try { raw = JSON.parse(store.get(CHATS_KEY) || '[]'); } catch (e) {}
+            if (!Array.isArray(raw)) return [];
+            return raw.map(cleanChat).filter(Boolean).sort((a, b) => b.updated - a.updated);
+        }
+
+        function saveAll() {
+            persistOK = store.set(CHATS_KEY, JSON.stringify(chats));
+            $('storage-note').hidden = persistOK;
+        }
+
+        // Dasar untuk menulis: isi penyimpanan terbaru (supaya perubahan dari tab lain tidak tertimpa).
+        // Kalau penulisan terakhir gagal, pakai yang ada di memori.
+        function baseChats() { return persistOK ? loadChats() : chats.slice(); }
+
+        function persistChat(chat) {
+            const fresh = baseChats().filter(c => c.id !== chat.id);
+            fresh.push(chat);
+            fresh.sort((a, b) => b.updated - a.updated);
+            chats = fresh;
+            if (current && current.id === chat.id) current = chat;
+            saveAll();
+        }
+
+        function getChat(id) {
+            return chats.find(c => c.id === id) || (current && current.id === id ? current : null);
+        }
+
+        function makeTitle(text) {
+            const t = text.replace(/\s+/g, ' ').trim();
+            return t.length > 48 ? t.slice(0, 47).trimEnd() + '…' : t;
+        }
+
+        const chatInner = $('chat-inner');
+        const input = $('chat-input');
+        const sendBtn = $('send-btn');
+
+        const AVATAR_SVG = `
+            <div class="avatar">
+                <svg viewBox="0 0 100 100"><use href="#icon-anthropic"></use></svg>
+            </div>
+        `;
+
+        /* ── Markdown aman (semua teks di-escape dulu) ── */
+        function esc(s) {
+            return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function inline(s) {
+            const codes = [];
+            s = esc(s).replace(/`([^`\n]+)`/g, (m, c) => { codes.push(c); return "\u0001" + (codes.length - 1) + "\u0001"; });
+            s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+                 .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+                 .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            return s.replace(/\u0001(\d+)\u0001/g, (m, i) => "<code>" + codes[i] + "</code>");
+        }
+
+        const LANG_LABEL = {
+            py: "Python", python: "Python", js: "JavaScript", javascript: "JavaScript", ts: "TypeScript", typescript: "TypeScript",
+            jsx: "JSX", tsx: "TSX", sh: "Bash", bash: "Bash", shell: "Bash", zsh: "Bash", cpp: "C++", "c++": "C++", c: "C",
+            cs: "C#", csharp: "C#", java: "Java", go: "Go", rs: "Rust", rust: "Rust", php: "PHP", html: "HTML", css: "CSS",
+            json: "JSON", sql: "SQL", yaml: "YAML", yml: "YAML", md: "Markdown", markdown: "Markdown", kt: "Kotlin",
+            kotlin: "Kotlin", swift: "Swift", rb: "Ruby", ruby: "Ruby", lua: "Lua", ps1: "PowerShell", powershell: "PowerShell",
+            asm: "Assembly", xml: "XML", toml: "TOML", ini: "INI", text: "Teks", txt: "Teks"
+        };
+
+        function codeBlock(code, lang) {
+            lang = (lang || "").toLowerCase();
+            const label = LANG_LABEL[lang] || (lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "Kode");
+            return '<div class="code-block"><div class="code-head"><span class="code-lang">' + esc(label) +
+                '</span><button class="copy-btn" type="button" onclick="copyCode(this)">Salin</button></div>' +
+                '<pre><code>' + esc(code) + '</code></pre></div>';
+        }
+
+        function renderMarkdown(src) {
+            const lines = src.replace(/\r\n?/g, "\n").split("\n"), out = [];
+            const listRe = /^\s*([-*+]|\d+\.)\s+/;
+            const special = l => /^\s*(```|#{1,4}\s|>)/.test(l) || listRe.test(l);
+            let i = 0, m;
+            while (i < lines.length) {
+                const line = lines[i];
+                if ((m = line.match(/^\s*```\s*([\w+#.-]*).*$/))) {
+                    const buf = []; i++;
+                    while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) buf.push(lines[i++]);
+                    i++;
+                    out.push(codeBlock(buf.join("\n"), m[1]));
+                    continue;
+                }
+                if (!line.trim()) { i++; continue; }
+                if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+                    const n = m[1].length + 1;
+                    out.push("<h" + n + ">" + inline(m[2]) + "</h" + n + ">"); i++; continue;
+                }
+                if (/^\s*>/.test(line)) {
+                    const b = [];
+                    while (i < lines.length && /^\s*>/.test(lines[i])) b.push(lines[i++].replace(/^\s*>\s?/, ""));
+                    out.push("<blockquote>" + b.map(inline).join("<br>") + "</blockquote>"); continue;
+                }
+                if (listRe.test(line)) {
+                    const ol = /^\s*\d+\./.test(line), items = [];
+                    while (i < lines.length && listRe.test(lines[i])) items.push(lines[i++].replace(listRe, ""));
+                    const tag = ol ? "ol" : "ul";
+                    out.push("<" + tag + ">" + items.map(x => "<li>" + inline(x) + "</li>").join("") + "</" + tag + ">"); continue;
+                }
+                const p = [];
+                while (i < lines.length && lines[i].trim() && !special(lines[i])) p.push(lines[i++]);
+                if (!p.length) p.push(lines[i++]);
+                out.push("<p>" + p.map(inline).join("<br>") + "</p>");
+            }
+            return out.join("");
+        }
+
+        function copyCode(btn) {
+            const text = btn.closest('.code-block').querySelector('code').textContent;
+            const done = ok => { btn.textContent = ok ? 'Tersalin ✓' : 'Gagal'; setTimeout(() => { btn.textContent = 'Salin'; }, 1500); };
+            const fallback = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (e) {}
+                ta.remove(); done(ok);
+            };
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => done(true), fallback);
+            else fallback();
+        }
+
+        /* ── Profil dan pengaturan ── */
+        function initials(name) {
+            const w = name.trim().split(/\s+/).filter(Boolean);
+            if (!w.length) return "U";
+            return (w[0][0] + (w.length > 1 ? w[1][0] : "")).toUpperCase();
+        }
+
+        function applyProfile() {
+            const label = settings.nick || settings.name;
+            document.querySelectorAll('[data-user-avatar]').forEach(el => {
+                el.textContent = initials(label); el.style.background = settings.color;
+            });
+            $('profile-name').textContent = label || "Pengguna";
+        }
+
+        function updatePreview() {
+            const el = $('preview-avatar');
+            el.textContent = initials($('set-nick').value || $('set-name').value);
+            el.style.background = draftColor;
+            document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('sel', s.dataset.color === draftColor));
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('[data-panel]').forEach(s => { s.hidden = s.dataset.panel !== tab; });
+            $('settings-actions').hidden = tab === 'data'; // tab Data langsung bekerja, tanpa tombol Simpan
+            if (tab === 'data') { $('data-status').textContent = ''; refreshDataInfo(); }
+        }
+
+        function openSettings(tab) {
+            $('set-name').value = settings.name; $('set-nick').value = settings.nick;
+            $('set-role').value = settings.role; $('set-about').value = settings.about;
+            $('set-system').value = settings.system; $('set-dummy').checked = settings.dummy;
+            $('set-url').value = settings.url; $('set-key').value = settings.key; $('set-model').value = settings.model;
+            draftColor = settings.color;
+            $('swatches').innerHTML = COLORS.map(c =>
+                '<button type="button" class="swatch" data-color="' + c + '" style="background:' + c + '" aria-label="Warna ' + c + '"></button>').join("");
+            document.querySelectorAll('.swatch').forEach(s => s.onclick = () => { draftColor = s.dataset.color; updatePreview(); });
+            updatePreview(); showTab(tab || 'profile'); toggleSidebar(false);
+            $('settings-overlay').classList.add('active');
+        }
+
+        function closeSettings() {
+            $('settings-overlay').classList.remove('active');
+            input.focus();
+        }
+
+        function saveSettings() {
+            settings = {
+                name: $('set-name').value.trim(), nick: $('set-nick').value.trim(), role: $('set-role').value.trim(),
+                about: $('set-about').value.trim(), color: draftColor, system: $('set-system').value,
+                dummy: $('set-dummy').checked, url: $('set-url').value.trim() || DEFAULTS.url,
+                key: $('set-key').value.trim(), model: $('set-model').value.trim() || DEFAULTS.model
+            };
+            store.set('sougpt_settings', JSON.stringify(settings));
+            applyProfile(); closeSettings();
+        }
+
+        function buildSystemPrompt() {
+            const p = [];
+            if (settings.name || settings.nick) p.push("Nama pengguna: " + (settings.name || settings.nick) + (settings.nick ? " (panggil: " + settings.nick + ")" : ""));
+            if (settings.role) p.push("Pekerjaan/peran: " + settings.role);
+            if (settings.about) p.push("Tentang pengguna: " + settings.about);
+            return [settings.system.trim(), p.length ? "Profil pengguna:\n" + p.join("\n") : ""].filter(Boolean).join("\n\n");
+        }
+
+        function toggleSidebar(open) {
+            $('sidebar').classList.toggle('open', open);
+            $('sidebar-backdrop').classList.toggle('show', open);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closeSettings(); toggleSidebar(false); }
+        });
+
+        /* ── Chat ── */
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+            if (textarea.value === '') textarea.style.height = '24px';
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function scrollToBottom() {
+            const c = $('chat-container');
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function appendUserMessage(text, instant) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message user' + (instant ? ' instant' : '');
+            msgDiv.innerHTML = '<div class="content">' + esc(text) + '</div>';
+            chatInner.appendChild(msgDiv);
+            scrollToBottom();
+        }
+
+        function appendAiMessage(replyText, instant) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message ai' + (instant ? ' instant' : '');
+            msgDiv.innerHTML = '<div class="msg-header">' + AVATAR_SVG + '<div class="msg-name">souGPT.exe</div></div>' +
+                '<div class="content md">' + renderMarkdown(replyText) + '</div>';
+            chatInner.appendChild(msgDiv);
+            scrollToBottom();
+        }
+
+        /* ── Mode dummy (Pengaturan → Koneksi) ── */
+        const DUMMY_DELAY_MS = 1800;
+        const DUMMY_REPLIES = [
+            "Ini balasan dummy dari **souGPT.exe**. Contoh kode Python:\n\n" + F + "python\nimport time\n\ndef fibonacci(n):\n    a, b = 0, 1\n    for _ in range(n):\n        yield a\n        a, b = b, a + b\n\nstart = time.time()\nprint(\"Deret Fibonacci pertama (20 angka):\", list(fibonacci(20)), \"selesai dalam\", round(time.time() - start, 6), \"detik\")\n" + F + "\n\nBlok kode punya label bahasa dan tombol salin, dan baris yang panjang bisa digeser ke samping.",
+            "Balasan dummy kedua, dengan dua bahasa.\n\n" + F + "javascript\nconst sapa = nama => `Halo, ${nama}!`;\nconsole.log(sapa(\"dunia\"));\n" + F + "\n\n" + F + "bash\nnode app.js && echo \"selesai\"\n" + F + "\n\nTeks `inline` juga dirender, begitu juga **tebal** dan *miring*.",
+            "Balasan dummy ketiga, tanpa kode:\n\n- poin pertama\n- poin kedua dengan `kode inline`\n\n> Kutipan singkat.\n\nSetelah ini urutannya kembali ke balasan pertama."
+        ];
+        let dummyIndex = 0;
+        function fakeApi() {
+            const content = DUMMY_REPLIES[dummyIndex++ % DUMMY_REPLIES.length];
+            return new Promise(resolve => setTimeout(() => resolve({ choices: [{ message: { content } }] }), DUMMY_DELAY_MS));
+        }
+
+        // Animasi loading (avatar berdenyut + tiga titik)
+        function makeLoading(loadingId) {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message ai';
+            loadingDiv.id = loadingId;
+            loadingDiv.innerHTML = `
+                <div class="msg-header">
+                    <div class="avatar thinking">
+                        <svg viewBox="0 0 100 100"><use href="#icon-anthropic"></use></svg>
+                    </div>
+                    <div class="msg-name">souGPT.exe</div>
+                </div>
+                <div class="thinking-loader">
+                    <div></div><div></div><div></div>
+                </div>
+            `;
+            return loadingDiv;
+        }
+
+        function updateSendState() {
+            sendBtn.disabled = !!(current && pending.has(current.id));
+        }
+
+        async function sendMessage() {
+            const text = input.value.trim();
+            if (!text || !current || pending.has(current.id)) return;
+
+            const chat = current;
+            chat.messages.push({ role: "user", content: text });
+            if (!chat.title) chat.title = makeTitle(text);
+            chat.updated = Date.now();
+            persistChat(chat);
+            store.set(CURRENT_KEY, chat.id);
+            renderList();
+
+            appendUserMessage(text);
+            const history = chat.messages.map(m => ({ role: m.role, content: m.content }));
+
+            input.value = "";
+            autoResize(input);
+
+            const loadingId = 'loading-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            pending.set(chat.id, loadingId);
+            updateSendState();
+            chatInner.appendChild(makeLoading(loadingId));
+            scrollToBottom();
+
+            try {
+                let data;
+                if (settings.dummy) {
+                    data = await fakeApi();
+                } else {
+                    if (!settings.key) throw new Error("API key belum diisi (Pengaturan → Koneksi)");
+                    const sys = buildSystemPrompt();
+                    const messages = (sys ? [{ role: "system", content: sys }] : []).concat(history);
+                    const response = await fetch(settings.url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${settings.key}` },
+                        body: JSON.stringify({ model: settings.model, messages: messages, temperature: 0.7, stream: false })
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    data = await response.json();
+                }
+
+                const reply = String(data.choices[0].message.content || "").replace(/<(think|thought)>[\s\S]*?<\/\1>/g, '').trim();
+                // simpan ke chat asalnya, walau kamu sudah pindah ke chat lain selagi menunggu
+                const target = getChat(chat.id);
+                if (target) {
+                    target.messages.push({ role: "assistant", content: reply });
+                    target.updated = Date.now();
+                    persistChat(target);
+                }
+                const loadingEl = $(loadingId);
+                if (loadingEl) loadingEl.remove();
+                if (target && current && current.id === target.id) appendAiMessage(reply);
+                renderList();
+
+            } catch (error) {
+                const loadingEl = $(loadingId);
+                if (loadingEl) {
+                    loadingEl.innerHTML = '<div class="msg-header">' + AVATAR_SVG + '<div class="msg-name">souGPT.exe</div></div>' +
+                        '<div class="content" style="color: #e74c3c;">Error: ' + esc(error.message) + '. Periksa Pengaturan → Koneksi.</div>';
+                    scrollToBottom();
+                }
+            } finally {
+                pending.delete(chat.id);
+                updateSendState();
+            }
+        }
+
+        /* ── Daftar chat: buka, chat baru, ganti nama, hapus, cari ── */
+        function renderChat() {
+            chatInner.innerHTML = '';
+            current.messages.forEach(m => {
+                if (m.role === 'user') appendUserMessage(m.content, true);
+                else appendAiMessage(m.content, true);
+            });
+            if (pending.has(current.id)) chatInner.appendChild(makeLoading(pending.get(current.id)));
+            updateSendState();
+            scrollToBottom();
+        }
+
+        function daysAgo(n) {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() - n);
+            return d.getTime();
+        }
+
+        function groupLabel(t) {
+            if (t >= daysAgo(0)) return 'Hari ini';
+            if (t >= daysAgo(1)) return 'Kemarin';
+            if (t >= daysAgo(7)) return '7 hari terakhir';
+            return 'Lebih lama';
+        }
+
+        const ICON_EDIT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+        const ICON_TRASH = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
+
+        function renderList() {
+            if (renamingId) return; // jangan hapus kolom ganti nama yang sedang diketik
+            const list = $('chat-list');
+            const q = $('chat-search').value.trim().toLowerCase();
+            const items = q
+                ? chats.filter(c => (c.title || '').toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q)))
+                : chats;
+            if (!items.length) {
+                list.innerHTML = '<div class="chat-empty">' + (q ? 'Tidak ada chat yang cocok.' : 'Belum ada chat tersimpan. Chat yang kamu kirim akan muncul di sini.') + '</div>';
+                return;
+            }
+            let html = '', last = '';
+            items.forEach(c => {
+                const g = groupLabel(c.updated);
+                if (g !== last) { html += '<div class="chat-group">' + g + '</div>'; last = g; }
+                const title = c.title || 'Chat baru';
+                html += '<div class="chat-item' + (current && current.id === c.id ? ' active' : '') + '" data-id="' + esc(c.id) + '">' +
+                    '<div class="chat-item-main" role="button" tabindex="0" title="' + esc(title) + '"><span class="chat-item-title">' + esc(title) + '</span></div>' +
+                    '<div class="chat-item-acts">' +
+                    '<button type="button" class="chat-item-act" data-act="rename" aria-label="Ganti nama">' + ICON_EDIT + '</button>' +
+                    '<button type="button" class="chat-item-act danger" data-act="delete" aria-label="Hapus">' + ICON_TRASH + '</button>' +
+                    '</div></div>';
+            });
+            list.innerHTML = html;
+        }
+
+        function openChat(id) {
+            const c = chats.find(x => x.id === id);
+            if (!c) return;
+            toggleSidebar(false);
+            if (current && current.id === id) return;
+            current = c;
+            store.set(CURRENT_KEY, c.id);
+            renderChat();
+            renderList();
+        }
+
+        function newChat() {
+            if (current && !current.messages.length) { input.focus(); return; }
+            current = makeChat();
+            store.set(CURRENT_KEY, current.id);
+            renderChat();
+            renderList();
+            input.focus();
+        }
+
+        function startRename(id) {
+            const c = chats.find(x => x.id === id);
+            const row = document.querySelector('.chat-item[data-id="' + id + '"]');
+            if (!c || !row) return;
+            const titleEl = row.querySelector('.chat-item-title');
+            const inp = document.createElement('input');
+            inp.className = 'rename-input';
+            inp.maxLength = 80;
+            inp.value = c.title;
+            renamingId = id;
+            titleEl.replaceWith(inp);
+            inp.focus();
+            inp.select();
+            let done = false;
+            const finish = save => {
+                if (done) return;
+                done = true;
+                renamingId = null;
+                const v = inp.value.trim();
+                if (save && v && v !== c.title) { c.title = v; persistChat(c); }
+                renderList();
+            };
+            inp.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+                else if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+            });
+            inp.addEventListener('blur', () => finish(true));
+        }
+
+        function deleteChat(id) {
+            const c = chats.find(x => x.id === id);
+            if (!c) return;
+            if (!confirm('Hapus chat "' + (c.title || 'Chat baru') + '"? Ini tidak bisa dibatalkan.')) return;
+            chats = baseChats().filter(x => x.id !== id);
+            saveAll();
+            if (current && current.id === id) {
+                current = makeChat();
+                store.set(CURRENT_KEY, current.id);
+                renderChat();
+            }
+            renderList();
+        }
+
+        $('chat-list').addEventListener('click', e => {
+            const row = e.target.closest('.chat-item');
+            if (!row || renamingId) return;
+            const act = e.target.closest('[data-act]');
+            if (act) {
+                if (act.dataset.act === 'rename') startRename(row.dataset.id);
+                else deleteChat(row.dataset.id);
+                return;
+            }
+            openChat(row.dataset.id);
+        });
+
+        $('chat-list').addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || !e.target.classList.contains('chat-item-main')) return;
+            openChat(e.target.closest('.chat-item').dataset.id);
+        });
+
+        // kalau tab lain mengubah riwayat, ikuti
+        window.addEventListener('storage', e => {
+            if (e.key !== CHATS_KEY) return;
+            chats = loadChats();
+            if (current) {
+                const f = chats.find(c => c.id === current.id);
+                if (f) {
+                    const changed = f.messages.length !== current.messages.length;
+                    current = f;
+                    if (changed && !pending.has(f.id)) renderChat();
+                }
+            }
+            renderList();
+        });
+
+        /* ── Data: cadangan, pulihkan, hapus semua ── */
+        function setDataStatus(msg) { $('data-status').textContent = msg; }
+
+        function refreshDataInfo() {
+            const n = chats.length, m = chats.reduce((s, c) => s + c.messages.length, 0);
+            $('data-info').textContent = n ? n + ' chat (' + m + ' pesan) tersimpan di browser ini.' : 'Belum ada chat tersimpan.';
+        }
+
+        function backupJson() {
+            return JSON.stringify({ app: 'souGPT.exe', version: 1, exported: new Date().toISOString(), chats: chats }, null, 2);
+        }
+
+        function copyText(text) {
+            return new Promise(resolve => {
+                const fallback = () => {
+                    const ta = document.createElement('textarea');
+                    ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+                    let ok = false;
+                    try { ok = document.execCommand('copy'); } catch (e) {}
+                    ta.remove(); resolve(ok);
+                };
+                if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => resolve(true), fallback);
+                else fallback();
+            });
+        }
+
+        function exportChats() {
+            if (!chats.length) { setDataStatus('Belum ada chat untuk dicadangkan.'); return; }
+            const d = new Date(), p = n => String(n).padStart(2, '0');
+            const name = 'sougpt-chats-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.json';
+            const url = URL.createObjectURL(new Blob([backupJson()], { type: 'application/json' }));
+            const a = document.createElement('a');
+            a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            setDataStatus('Cadangan diunduh: ' + name + '. Kalau tidak muncul, coba "Salin cadangan".');
+        }
+
+        function copyBackup() {
+            if (!chats.length) { setDataStatus('Belum ada chat untuk dicadangkan.'); return; }
+            copyText(backupJson()).then(ok => setDataStatus(ok ? 'Cadangan disalin. Tempel ke catatan atau file .json.' : 'Gagal menyalin. Coba "Unduh cadangan".'));
+        }
+
+        function importChatsFromText(text) {
+            let data;
+            try { data = JSON.parse(text); } catch (e) { setDataStatus('Isinya bukan JSON yang valid.'); return false; }
+            const list = Array.isArray(data) ? data : (data && Array.isArray(data.chats) ? data.chats : null);
+            if (!list) { setDataStatus('Format cadangan tidak dikenali.'); return false; }
+            const incoming = list.map(cleanChat).filter(c => c && c.messages.length);
+            if (!incoming.length) { setDataStatus('Tidak ada chat yang bisa diimpor.'); return false; }
+            const byId = new Map(baseChats().map(c => [c.id, c]));
+            let added = 0, replaced = 0, skipped = 0;
+            incoming.forEach(c => {
+                const old = byId.get(c.id);
+                if (!old) { byId.set(c.id, c); added++; }
+                else if (c.updated > old.updated) { byId.set(c.id, c); replaced++; }
+                else skipped++;
+            });
+            chats = Array.from(byId.values()).sort((a, b) => b.updated - a.updated);
+            saveAll();
+            if (current) {
+                const f = chats.find(c => c.id === current.id);
+                if (f && f !== current) {
+                    const changed = f.messages.length !== current.messages.length;
+                    current = f;
+                    if (changed && !pending.has(f.id)) renderChat();
+                }
+            }
+            renderList();
+            refreshDataInfo();
+            setDataStatus('Selesai: ' + added + ' chat baru, ' + replaced + ' diperbarui, ' + skipped + ' dilewati.');
+            return true;
+        }
+
+        function importFile(el) {
+            const f = el.files && el.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { importChatsFromText(String(r.result || '')); el.value = ''; };
+            r.onerror = () => { setDataStatus('Gagal membaca file.'); el.value = ''; };
+            r.readAsText(f);
+        }
+
+        function importPasted() {
+            const t = $('import-text').value.trim();
+            if (!t) { setDataStatus('Tempel isi cadangan dulu.'); return; }
+            if (importChatsFromText(t)) $('import-text').value = '';
+        }
+
+        function clearAllChats() {
+            if (!chats.length) { setDataStatus('Tidak ada chat untuk dihapus.'); return; }
+            if (!confirm('Hapus SEMUA ' + chats.length + ' chat? Ini tidak bisa dibatalkan. Unduh cadangan dulu kalau masih perlu.')) return;
+            chats = [];
+            saveAll();
+            current = makeChat();
+            store.set(CURRENT_KEY, current.id);
+            renderChat();
+            renderList();
+            refreshDataInfo();
+            setDataStatus('Semua chat dihapus.');
+        }
+
+        /* ── Mulai: muat riwayat dan buka chat terakhir ── */
+        (function init() {
+            try { localStorage.setItem('__sougpt_test', '1'); localStorage.removeItem('__sougpt_test'); persistOK = true; }
+            catch (e) { persistOK = false; }
+            $('storage-note').hidden = persistOK;
+            chats = loadChats();
+            const savedId = store.get(CURRENT_KEY);
+            current = chats.find(c => c.id === savedId) || chats[0] || makeChat();
+            renderChat();
+            renderList();
+            applyProfile();
+        })();
+    </script>
+</body>
+</html>
